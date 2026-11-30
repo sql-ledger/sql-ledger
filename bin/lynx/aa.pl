@@ -386,9 +386,16 @@ sub create_links {
   if ($form->{id}) {
 
     $cdt = ($form->{cdt}) ? ($netamount - $form->{discount_paid}) : $netamount;
+    $taxrate = 0;
+
+    # tax included is taken out of the total when posted, check it the same way
+    if ($form->{taxincluded}) {
+      $cdt += $form->{invtotal} - $netamount;
+      for (@taxaccounts) { $taxrate += $form->{"${_}_rate"} if $form->{"tax_$_"} }
+    }
     
     for (@taxaccounts) {
-      $tax = $form->round_amount($cdt * $form->{"${_}_rate"}, $form->{precision});
+      $tax = $form->round_amount($cdt * $form->{"${_}_rate"} / (1 + $taxrate), $form->{precision});
       if ($tax) {
 	if ($form->{"tax_$_"} == $tax) {
 	  $form->{"calctax_$_"} = 1;
